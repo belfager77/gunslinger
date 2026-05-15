@@ -31,17 +31,57 @@ def load_exercises(filename="exercises.txt"):
     return exercises
 
 
-def draw_thermometer(stdscr, y, x, width, seconds_left, total_seconds, color_pair):
+def draw_thermometer(stdscr, y, x, width, seconds_left, total_seconds, color_pair, extra_attr=0):
     fill_width = int((seconds_left / total_seconds) * width)
 
     stdscr.addstr(y, x, "[")
     stdscr.addstr(y, x + width + 1, "]")
 
     bar = " " * fill_width
-    stdscr.addstr(y, x + 1, bar, curses.color_pair(color_pair) | curses.A_REVERSE)
+    stdscr.addstr(y, x + 1, bar, curses.color_pair(color_pair) | curses.A_REVERSE | extra_attr)
 
     empty = " " * (width - fill_width)
     stdscr.addstr(y, x + 1 + fill_width, empty)
+
+
+def wait_with_pause(stdscr, duration):
+    elapsed = 0.0
+    while elapsed < duration:
+        ch = stdscr.getch()
+        if ch == ord(' '):
+            while True:
+                ch2 = stdscr.getch()
+                if ch2 == ord(' '):
+                    break
+                time.sleep(0.05)
+        else:
+            time.sleep(0.05)
+            elapsed += 0.05
+
+
+def run_flash_intro(stdscr, exercise_name):
+    height, width = stdscr.getmaxyx()
+    bar_width = width - 10
+    start_y = height // 2
+
+    stdscr.nodelay(True)
+    for _ in range(5):
+        stdscr.clear()
+        stdscr.addstr(start_y - 2, (width // 2) - len(exercise_name) // 2,
+                      exercise_name, curses.A_BOLD)
+        draw_thermometer(stdscr, start_y, 4, bar_width,
+                         COUNTDOWN_SECONDS, COUNTDOWN_SECONDS, 3, curses.A_BOLD)
+        stdscr.refresh()
+        play_sound(1000, 200)
+        wait_with_pause(stdscr, 0.5)
+
+        stdscr.clear()
+        stdscr.addstr(start_y - 2, (width // 2) - len(exercise_name) // 2,
+                      exercise_name, curses.A_BOLD)
+        draw_thermometer(stdscr, start_y, 4, bar_width,
+                         COUNTDOWN_SECONDS, COUNTDOWN_SECONDS, 3)
+        stdscr.refresh()
+        wait_with_pause(stdscr, 0.5)
 
 
 def run_timer(stdscr, exercise_name):
@@ -50,6 +90,7 @@ def run_timer(stdscr, exercise_name):
     start_y = height // 2
 
     warned = False
+    stdscr.nodelay(True)
 
     for remaining in range(COUNTDOWN_SECONDS, -1, -1):
         stdscr.clear()
@@ -79,10 +120,10 @@ def run_timer(stdscr, exercise_name):
         )
 
         stdscr.refresh()
-        time.sleep(1)
+        wait_with_pause(stdscr, 1.0)
 
     play_sound(800, 600)
-    time.sleep(1)
+    wait_with_pause(stdscr, 1.0)
 
 
 def main(stdscr):
@@ -92,6 +133,7 @@ def main(stdscr):
 
     curses.init_pair(1, curses.COLOR_BLUE, curses.COLOR_BLUE)
     curses.init_pair(2, curses.COLOR_GREEN, curses.COLOR_GREEN)
+    curses.init_pair(3, curses.COLOR_YELLOW, curses.COLOR_YELLOW)
 
     exercises = load_exercises()
 
@@ -101,6 +143,7 @@ def main(stdscr):
     selected = random.sample(exercises, NUM_EXERCISES)
 
     for exercise in selected:
+        run_flash_intro(stdscr, exercise)
         run_timer(stdscr, exercise)
 
     stdscr.clear()
