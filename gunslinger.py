@@ -8,6 +8,99 @@ COUNTDOWN_SECONDS = 60
 WARNING_TIME = 15
 NUM_EXERCISES = 10
 
+BIG_DIGITS = {
+    '0': [
+        " ### ",
+        "#   #",
+        "#   #",
+        "#   #",
+        " ### ",
+    ],
+    '1': [
+        "  #  ",
+        " ##  ",
+        "  #  ",
+        "  #  ",
+        " ### ",
+    ],
+    '2': [
+        " ### ",
+        "    #",
+        " ### ",
+        "#    ",
+        "#####",
+    ],
+    '3': [
+        "#### ",
+        "    #",
+        " ### ",
+        "    #",
+        "#### ",
+    ],
+    '4': [
+        "#   #",
+        "#   #",
+        "#####",
+        "    #",
+        "    #",
+    ],
+    '5': [
+        "#####",
+        "#    ",
+        "#### ",
+        "    #",
+        "#### ",
+    ],
+    '6': [
+        " ### ",
+        "#    ",
+        "#### ",
+        "#   #",
+        " ### ",
+    ],
+    '7': [
+        "#####",
+        "    #",
+        "   # ",
+        "  #  ",
+        "  #  ",
+    ],
+    '8': [
+        " ### ",
+        "#   #",
+        " ### ",
+        "#   #",
+        " ### ",
+    ],
+    '9': [
+        " ### ",
+        "#   #",
+        " ####",
+        "    #",
+        " ### ",
+    ],
+}
+
+DIGIT_HEIGHT = 5
+DIGIT_WIDTH = 5
+DIGIT_GAP = 2
+
+
+def draw_big_number(stdscr, number, region_height, screen_width):
+    digits = str(number)
+    total_width = len(digits) * DIGIT_WIDTH + (len(digits) - 1) * DIGIT_GAP
+    start_x = max(0, (screen_width - total_width) // 2)
+    start_y = max(0, (region_height - DIGIT_HEIGHT) // 2)
+
+    for row in range(DIGIT_HEIGHT):
+        x = start_x
+        for d in digits:
+            try:
+                stdscr.addstr(start_y + row, x, BIG_DIGITS[d][row], curses.A_BOLD)
+            except curses.error:
+                pass
+            x += DIGIT_WIDTH + DIGIT_GAP
+
 def play_sound(freq=1000, duration=300):
     """
     Cross-platform simple sound.
@@ -59,35 +152,39 @@ def wait_with_pause(stdscr, duration):
             elapsed += 0.05
 
 
-def run_flash_intro(stdscr, exercise_name):
+def run_flash_intro(stdscr, exercise_name, exercise_num):
     height, width = stdscr.getmaxyx()
     bar_width = width - 10
-    start_y = height // 2
+    top_region = height // 3
+    lower_mid = top_region + (height - top_region) // 2
 
     stdscr.nodelay(True)
     for _ in range(5):
         stdscr.clear()
-        stdscr.addstr(start_y - 2, (width // 2) - len(exercise_name) // 2,
+        draw_big_number(stdscr, exercise_num, top_region, width)
+        stdscr.addstr(lower_mid - 1, (width // 2) - len(exercise_name) // 2,
                       exercise_name, curses.A_BOLD)
-        draw_thermometer(stdscr, start_y, 4, bar_width,
+        draw_thermometer(stdscr, lower_mid, 4, bar_width,
                          COUNTDOWN_SECONDS, COUNTDOWN_SECONDS, 3, curses.A_BOLD)
         stdscr.refresh()
         play_sound(1000, 200)
         wait_with_pause(stdscr, 0.5)
 
         stdscr.clear()
-        stdscr.addstr(start_y - 2, (width // 2) - len(exercise_name) // 2,
+        draw_big_number(stdscr, exercise_num, top_region, width)
+        stdscr.addstr(lower_mid - 1, (width // 2) - len(exercise_name) // 2,
                       exercise_name, curses.A_BOLD)
-        draw_thermometer(stdscr, start_y, 4, bar_width,
+        draw_thermometer(stdscr, lower_mid, 4, bar_width,
                          COUNTDOWN_SECONDS, COUNTDOWN_SECONDS, 3)
         stdscr.refresh()
         wait_with_pause(stdscr, 0.5)
 
 
-def run_timer(stdscr, exercise_name):
+def run_timer(stdscr, exercise_name, exercise_num):
     height, width = stdscr.getmaxyx()
     bar_width = width - 10
-    start_y = height // 2
+    top_region = height // 3
+    lower_mid = top_region + (height - top_region) // 2
 
     warned = False
     stdscr.nodelay(True)
@@ -95,10 +192,12 @@ def run_timer(stdscr, exercise_name):
     for remaining in range(COUNTDOWN_SECONDS, -1, -1):
         stdscr.clear()
 
-        stdscr.addstr(start_y - 2, (width // 2) - len(exercise_name)//2,
+        draw_big_number(stdscr, exercise_num, top_region, width)
+
+        stdscr.addstr(lower_mid - 2, (width // 2) - len(exercise_name) // 2,
                       exercise_name, curses.A_BOLD)
 
-        stdscr.addstr(start_y - 1, (width // 2) - 5,
+        stdscr.addstr(lower_mid - 1, (width // 2) - 5,
                       f"{remaining:2d} sec")
 
         if remaining <= WARNING_TIME:
@@ -111,7 +210,7 @@ def run_timer(stdscr, exercise_name):
 
         draw_thermometer(
             stdscr,
-            start_y,
+            lower_mid,
             4,
             bar_width,
             remaining,
@@ -142,9 +241,10 @@ def main(stdscr):
 
     selected = random.sample(exercises, NUM_EXERCISES)
 
-    for exercise in selected:
-        run_flash_intro(stdscr, exercise)
-        run_timer(stdscr, exercise)
+    for i, exercise in enumerate(selected):
+        exercise_num = NUM_EXERCISES - i
+        run_flash_intro(stdscr, exercise, exercise_num)
+        run_timer(stdscr, exercise, exercise_num)
 
     stdscr.clear()
     stdscr.addstr(0, 0, "Workout complete!", curses.A_BOLD)
