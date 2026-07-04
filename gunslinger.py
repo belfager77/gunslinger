@@ -10,74 +10,74 @@ NUM_EXERCISES = 10
 
 BIG_DIGITS = {
     '0': [
-        " ### ",
-        "#   #",
-        "#   #",
-        "#   #",
-        " ### ",
+        " ███ ",
+        "█   █",
+        "█   █",
+        "█   █",
+        " ███ ",
     ],
     '1': [
-        "  #  ",
-        " ##  ",
-        "  #  ",
-        "  #  ",
-        " ### ",
+        "  █  ",
+        " ██  ",
+        "  █  ",
+        "  █  ",
+        " ███ ",
     ],
     '2': [
-        " ### ",
-        "    #",
-        " ### ",
-        "#    ",
-        "#####",
+        " ███ ",
+        "    █",
+        " ███ ",
+        "█    ",
+        "█████",
     ],
     '3': [
-        "#### ",
-        "    #",
-        " ### ",
-        "    #",
-        "#### ",
+        "████ ",
+        "    █",
+        " ███ ",
+        "    █",
+        "████ ",
     ],
     '4': [
-        "#   #",
-        "#   #",
-        "#####",
-        "    #",
-        "    #",
+        "█   █",
+        "█   █",
+        "█████",
+        "    █",
+        "    █",
     ],
     '5': [
-        "#####",
-        "#    ",
-        "#### ",
-        "    #",
-        "#### ",
+        "█████",
+        "█    ",
+        "████ ",
+        "    █",
+        "████ ",
     ],
     '6': [
-        " ### ",
-        "#    ",
-        "#### ",
-        "#   #",
-        " ### ",
+        " ███ ",
+        "█    ",
+        "████ ",
+        "█   █",
+        " ███ ",
     ],
     '7': [
-        "#####",
-        "    #",
-        "   # ",
-        "  #  ",
-        "  #  ",
+        "█████",
+        "    █",
+        "   █ ",
+        "  █  ",
+        "  █  ",
     ],
     '8': [
-        " ### ",
-        "#   #",
-        " ### ",
-        "#   #",
-        " ### ",
+        " ███ ",
+        "█   █",
+        " ███ ",
+        "█   █",
+        " ███ ",
     ],
     '9': [
-        " ### ",
-        "#   #",
-        " ####",
-        "    #",
-        " ### ",
+        " ███ ",
+        "█   █",
+        " ████",
+        "    █",
+        " ███ ",
     ],
 }
 
@@ -96,7 +96,7 @@ def draw_big_number(stdscr, number, region_height, screen_width):
         x = start_x
         for d in digits:
             try:
-                stdscr.addstr(start_y + row, x, BIG_DIGITS[d][row], curses.A_BOLD)
+                stdscr.addstr(start_y + row, x, BIG_DIGITS[d][row], curses.color_pair(4) | curses.A_BOLD)
             except curses.error:
                 pass
             x += DIGIT_WIDTH + DIGIT_GAP
@@ -233,6 +233,8 @@ def main(stdscr):
     curses.init_pair(1, curses.COLOR_BLUE, curses.COLOR_BLUE)
     curses.init_pair(2, curses.COLOR_GREEN, curses.COLOR_GREEN)
     curses.init_pair(3, curses.COLOR_YELLOW, curses.COLOR_YELLOW)
+    sky_blue = 117 if curses.COLORS >= 256 else curses.COLOR_CYAN
+    curses.init_pair(4, sky_blue, -1)
 
     exercises = load_exercises()
 
