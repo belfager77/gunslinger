@@ -137,16 +137,46 @@ def draw_thermometer(stdscr, y, x, width, seconds_left, total_seconds, color_pai
     stdscr.addstr(y, x + 1 + fill_width, empty)
 
 
+QUIT_KEYS = (ord('q'), ord('Q'))
+
+
+def show_paused_banner(stdscr):
+    height, width = stdscr.getmaxyx()
+    lines = ["PAUSED", "", "SPACE to resume   Q to quit"]
+    box_width = min(width, max(len(l) for l in lines) + 8)
+    box_height = min(height, len(lines) + 2)
+    banner = curses.newwin(box_height, box_width,
+                           max(0, (height - box_height) // 2),
+                           max(0, (width - box_width) // 2))
+    banner.bkgd(' ', curses.color_pair(5) | curses.A_BOLD)
+    for i, line in enumerate(lines):
+        try:
+            banner.addstr(1 + i, max(0, (box_width - len(line)) // 2), line)
+        except curses.error:
+            pass
+    banner.refresh()
+    return banner
+
+
 def wait_with_pause(stdscr, duration):
     elapsed = 0.0
     while elapsed < duration:
         ch = stdscr.getch()
+        if ch in QUIT_KEYS:
+            sys.exit(0)
         if ch == ord(' '):
+            banner = show_paused_banner(stdscr)
             while True:
                 ch2 = stdscr.getch()
+                if ch2 in QUIT_KEYS:
+                    sys.exit(0)
                 if ch2 == ord(' '):
                     break
                 time.sleep(0.05)
+            # Remove the banner and restore the screen underneath it
+            del banner
+            stdscr.touchwin()
+            stdscr.refresh()
         else:
             time.sleep(0.05)
             elapsed += 0.05
@@ -235,6 +265,7 @@ def main(stdscr):
     curses.init_pair(3, curses.COLOR_YELLOW, curses.COLOR_YELLOW)
     sky_blue = 117 if curses.COLORS >= 256 else curses.COLOR_CYAN
     curses.init_pair(4, sky_blue, -1)
+    curses.init_pair(5, curses.COLOR_BLACK, curses.COLOR_YELLOW)
 
     exercises = load_exercises()
 
