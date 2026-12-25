@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Gunslinger: a workout timer with very large text and spoken cues.
 
+Odd dates use the exercises in exercises_a.txt, even dates exercises_b.txt.
+Each line is one exercise. Marks at the end of a line, in any order:
+  +  use the heavier dumbbells
+  *  swap sides halfway through ("And switch!")
+
 Keys: SPACE pauses and resumes, Q quits.
 """
 import math
@@ -13,6 +18,7 @@ import tempfile
 import time
 import wave
 from collections import namedtuple
+from datetime import date
 from pathlib import Path
 
 import gi
@@ -39,8 +45,10 @@ SOUNDS_DIR = Path(__file__).resolve().parent / "sounds"
 SAY_START = "Push it!"
 SAY_WARNING = f"{WARNING_TIME} seconds to go"
 SAY_STOP = "And stop!"
+SAY_SWITCH = "And switch!"   # halfway through exercises marked "*"
 
-EXERCISES_FILE = Path(__file__).resolve().parent / "exercises.txt"
+ODD_DAY_FILE = Path(__file__).resolve().parent / "exercises_a.txt"
+EVEN_DAY_FILE = Path(__file__).resolve().parent / "exercises_b.txt"
 FONT = "Sans Bold"
 
 # phase: (background, text)
@@ -55,20 +63,28 @@ COLOURS = {
 }
 
 
-Exercise = namedtuple("Exercise", "name heavy")
+Exercise = namedtuple("Exercise", "name heavy switch", defaults=(False, False))
 
 
-def load_exercises():
-    """Read the exercise list. A "+" ending a line means the heavier weights."""
+def parse_exercise(line):
+    name = line.rstrip("+* \t")
+    marks = line[len(name):]
+    return Exercise(" ".join(name.split()), "+" in marks, "*" in marks)
+
+
+def exercises_file(day):
+    """Choose the routine from the day of the month, so nothing is stored."""
+    return ODD_DAY_FILE if day.day % 2 else EVEN_DAY_FILE
+
+
+def load_exercises(path):
     try:
-        lines = EXERCISES_FILE.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8").splitlines()
     except OSError as e:
         sys.exit(f"Can't read the exercise list: {e}")
-    exercises = [Exercise(" ".join(line.rstrip("+ \t").split()),
-                          line.rstrip().endswith("+"))
-                 for line in lines if line.strip("+ \t")]
+    exercises = [e for e in map(parse_exercise, lines) if e.name]
     if len(exercises) < NUM_EXERCISES:
-        sys.exit(f"{EXERCISES_FILE} needs at least {NUM_EXERCISES} exercises, "
+        sys.exit(f"{path} needs at least {NUM_EXERCISES} exercises, "
                  f"but has {len(exercises)}.")
     return exercises
 
@@ -95,6 +111,7 @@ class Sounds:
         self.files = {
             "beep": beep,
             "start": self._speech(SAY_START),
+            "switch": self._speech(SAY_SWITCH),
             "warning": self._speech(SAY_WARNING),
             "stop": self._speech(SAY_STOP, slowness=1.3),
         }
@@ -152,6 +169,9 @@ class Workout:
             (self.work_end - WARNING_TIME, "warning"),
             (self.work_end, "stop"),
         ]
+        if not self.complete and self.exercises[self.index].switch:
+            self._cues.append((INTRO_SECONDS + COUNTDOWN_SECONDS / 2, "switch"))
+            self._cues.sort(key=lambda cue: cue[0])
 
     @property
     def complete(self):
@@ -393,7 +413,7 @@ class App(Gtk.Application):
 
 
 def main():
-    exercises = random.sample(load_exercises(), NUM_EXERCISES)
+    exercises = random.sample(load_exercises(exercises_file(date.today())), NUM_EXERCISES)
     sounds = Sounds()
     return App(Workout(exercises, sounds.play)).run()
 
