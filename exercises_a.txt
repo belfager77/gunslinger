@@ -1,6 +1,6 @@
 Floor Press+
 Chest Fly+
-Shoulder Press+
+Shoulder Press
 Arnold Press+
 Lateral Raise
 Bicep Curl+
